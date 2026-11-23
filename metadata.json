@@ -1,0 +1,6 @@
+{
+  "name": "LearnCue",
+  "description": "Adaptive Study Coach, PDF-to-Course Trainer & Active Recall Engine. Turn any PDF, notes, or speech into a gamified active-recall course 100% locally in your browser.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
