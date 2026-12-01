@@ -5,7 +5,7 @@ import { ExerciseArena } from './components/ExerciseArena';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { IngestionPanel } from './components/IngestionPanel';
-import { AffiliateBooksSection, MediaNetAdSlot } from './components/MonetizationBlocks';
+import { AffiliateShowcaseSection } from './components/MonetizationBlocks';
 import { ProfileModal } from './components/ProfileModal';
 import { SkillPath } from './components/SkillPath';
 import {
@@ -405,17 +405,11 @@ export default function App() {
           </>
         )}
 
-        {/* Media.net Ad Container 1 (Between Workspace and Editorial Guide) */}
-        <MediaNetAdSlot t={t} slotId="learncue-mid-leaderboard" minHeightPx={90} />
-
-        {/* Contextual Affiliate Books Section */}
-        <AffiliateBooksSection t={t} />
+        {/* High-Converting Amazon.es Study & Desk Bestsellers */}
+        <AffiliateShowcaseSection t={t} lang={lang} />
 
         {/* Extensive SEO Editorial Guide & Interactive FAQ */}
         <EditorialGuide t={t} onSelectGoal={handleSelectGoal} />
-
-        {/* Media.net Ad Container 2 (Bottom Slot before Footer) */}
-        <MediaNetAdSlot t={t} slotId="learncue-bottom-rectangle" minHeightPx={250} />
       </main>
 
       <Footer t={t} lang={lang} onSelectLang={handleSelectLang} onSelectGoal={handleSelectGoal} />

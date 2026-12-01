@@ -139,11 +139,9 @@ export interface TranslationBundle {
     closeBtn: string;
   };
   monetization: {
-    sponsoredLabel: string;
     booksHeading: string;
     booksSub: string;
     affiliateDisclosure: string;
-    adSlotLabel: string;
     buyLinkLabel: string;
   };
   editorial: {
@@ -330,12 +328,10 @@ const EN_BUNDLE: TranslationBundle = {
     closeBtn: 'Close',
   },
   monetization: {
-    sponsoredLabel: 'Sponsored Placement',
-    booksHeading: 'Recommended Study Science & Rhetoric Library',
-    booksSub: 'Curated foundational books on active recall, memory architecture, and persuasive speaking.',
-    affiliateDisclosure: 'Disclosure: Contextual affiliate links (rel="sponsored nofollow noopener").',
-    adSlotLabel: 'Advertisement · Reserved Slot',
-    buyLinkLabel: 'View Book',
+    booksHeading: 'Top-Rated Study Gear & Focus Bestsellers (Amazon.es)',
+    booksSub: 'High-utility desk essentials selected for long reading, deep concentration, and exam prep.',
+    affiliateDisclosure: 'As an Amazon Associate, I earn from qualifying purchases on Amazon.es (tag=bastelar-21). Indicative prices.',
+    buyLinkLabel: 'View on Amazon.es',
   },
   editorial: {
     heading: 'Cognitive Science Behind LearnCue: How Active Recall Multiplies Retention',
@@ -551,12 +547,10 @@ const ES_BUNDLE: TranslationBundle = {
     closeBtn: 'Cerrar',
   },
   monetization: {
-    sponsoredLabel: 'Espacio patrocinado',
-    booksHeading: 'Lecturas recomendadas sobre memoria, estudio y oratoria',
-    booksSub: 'Obras clave sobre recuerdo activo, repetición espaciada y argumentación.',
-    affiliateDisclosure: 'Aviso transparente: enlaces de afiliación contextual (rel="sponsored nofollow noopener").',
-    adSlotLabel: 'Publicidad · Espacio reservado',
-    buyLinkLabel: 'Ver libro',
+    booksHeading: 'Equipamiento Top Ventas para Estudiar Mejor (Amazon.es)',
+    booksSub: 'Imprescindibles de escritorio con alta valoración para leer PDFs, concentrarse y preparar exámenes.',
+    affiliateDisclosure: 'En calidad de Afiliado de Amazon, obtengo ingresos por las compras adscritas que cumplen los requisitos aplicables. Precios orientativos.',
+    buyLinkLabel: 'Ver en Amazon.es',
   },
   editorial: {
     heading: 'Ciencia cognitiva aplicada: por qué el recuerdo activo multiplica tu retención',
