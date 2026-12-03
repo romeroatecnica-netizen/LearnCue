@@ -75,15 +75,15 @@ export const AffiliateShowcaseSection: React.FC<AffiliateShowcaseProps> = ({ t, 
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 px-4 pb-4 pt-2">
-                <div className="font-mono-tabular text-sm font-bold text-slate-900">
+              <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-4 py-3">
+                <div className="font-mono-tabular text-xs font-semibold text-slate-700">
                   {product.indicativePrice}
                 </div>
                 <a
                   href={copy.url}
                   target="_blank"
                   rel="sponsored nofollow noopener"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 hover:underline underline-offset-4 whitespace-nowrap shrink-0"
                 >
                   <span>{t.monetization.buyLinkLabel}</span>
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />

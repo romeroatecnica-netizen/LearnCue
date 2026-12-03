@@ -9,6 +9,8 @@ import {
   DocumentStats,
   EssayRubricExercise,
   ExerciseItem,
+  MatchPairItem,
+  MatchPairsExercise,
   McqExercise,
   StudyCourse,
   StudyGoal,
@@ -29,33 +31,34 @@ const STOPWORDS_BY_LANG: Record<string, Set<string>> = {
   ]),
   es: new Set([
     'los', 'las', 'una', 'uno', 'unos', 'unas', 'para', 'por', 'con', 'sin', 'sobre', 'entre',
-    'como', 'pero', 'más', 'mas', 'que', 'qué', 'del', 'esta', 'este', 'esto', 'estos', 'estas',
-    'ese', 'esa', 'eso', 'esos', 'esas', 'son', 'fue', 'fueron', 'ser', 'estar', 'está', 'están',
+    'como', 'pero', 'mas', 'que', 'del', 'esta', 'este', 'esto', 'estos', 'estas',
+    'ese', 'esa', 'eso', 'esos', 'esas', 'son', 'fue', 'fueron', 'ser', 'estar',
     'tiene', 'tienen', 'tener', 'hace', 'hacer', 'puede', 'pueden', 'cuando', 'donde', 'quien',
-    'cual', 'cuales', 'porque', 'aunque', 'desde', 'hasta', 'hacia', 'también', 'solo', 'muy',
+    'cual', 'cuales', 'porque', 'aunque', 'desde', 'hasta', 'hacia', 'tambien', 'solo', 'muy',
     'todo', 'toda', 'todos', 'todas', 'cada', 'otro', 'otra', 'otros', 'otras', 'sus', 'nuestro',
+    'segun', 'mediante', 'durante', 'dentro', 'fuera', 'forma', 'parte', 'manera', 'asi', 'sino',
   ]),
   fr: new Set([
     'les', 'des', 'une', 'pour', 'par', 'avec', 'sans', 'dans', 'sur', 'sous', 'entre', 'comme',
-    'mais', 'plus', 'que', 'qui', 'quoi', 'dont', 'est', 'sont', 'était', 'étaient', 'être', 'avoir',
+    'mais', 'plus', 'que', 'qui', 'quoi', 'dont', 'est', 'sont', 'etait', 'etaient', 'etre', 'avoir',
     'cette', 'cet', 'ces', 'ceux', 'celles', 'leur', 'leurs', 'nous', 'vous', 'ils', 'elles', 'aussi',
-    'très', 'tout', 'tous', 'toute', 'toutes', 'même', 'autre', 'autres', 'quand', 'comment', 'parce',
-    'peut', 'peuvent', 'fait', 'faire', 'donc', 'alors', 'ainsi', 'depuis', 'avant', 'après',
+    'tres', 'tout', 'tous', 'toute', 'toutes', 'meme', 'autre', 'autres', 'quand', 'comment', 'parce',
+    'peut', 'peuvent', 'fait', 'faire', 'donc', 'alors', 'ainsi', 'depuis', 'avant', 'apres',
   ]),
   de: new Set([
     'der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer', 'eines',
-    'und', 'oder', 'aber', 'denn', 'weil', 'dass', 'wenn', 'als', 'wie', 'für', 'mit', 'ohne',
-    'auf', 'aus', 'bei', 'nach', 'seit', 'von', 'vor', 'über', 'unter', 'zwischen', 'durch',
+    'und', 'oder', 'aber', 'denn', 'weil', 'dass', 'wenn', 'als', 'wie', 'fur', 'mit', 'ohne',
+    'auf', 'aus', 'bei', 'nach', 'seit', 'von', 'vor', 'uber', 'unter', 'zwischen', 'durch',
     'ist', 'sind', 'war', 'waren', 'sein', 'haben', 'hat', 'hatte', 'werden', 'wird', 'wurde',
-    'kann', 'können', 'muss', 'müssen', 'soll', 'auch', 'nicht', 'noch', 'sehr', 'mehr', 'alle',
+    'kann', 'konnen', 'muss', 'mussen', 'soll', 'auch', 'nicht', 'noch', 'sehr', 'mehr', 'alle',
     'dieser', 'diese', 'dieses', 'jeder', 'jede', 'jedes', 'welche', 'welcher', 'welches',
   ]),
   pt: new Set([
     'dos', 'das', 'uma', 'uns', 'umas', 'para', 'por', 'com', 'sem', 'sobre', 'entre', 'como',
     'mas', 'mais', 'que', 'quem', 'qual', 'quais', 'esta', 'este', 'isto', 'estes', 'estas',
-    'esse', 'essa', 'isso', 'são', 'foi', 'foram', 'ser', 'estar', 'está', 'estão', 'tem', 'têm',
-    'ter', 'faz', 'fazer', 'pode', 'podem', 'quando', 'onde', 'porque', 'embora', 'desde', 'até',
-    'também', 'muito', 'todo', 'toda', 'todos', 'todas', 'cada', 'outro', 'outra', 'seus', 'suas',
+    'esse', 'essa', 'isso', 'sao', 'foi', 'foram', 'ser', 'estar', 'tem',
+    'ter', 'faz', 'fazer', 'pode', 'podem', 'quando', 'onde', 'porque', 'embora', 'desde', 'ate',
+    'tambem', 'muito', 'todo', 'toda', 'todos', 'todas', 'cada', 'outro', 'outra', 'seus', 'suas',
   ]),
   ar: new Set([
     'في', 'من', 'على', 'إلى', 'عن', 'مع', 'هذا', 'هذه', 'ذلك', 'تلك', 'التي', 'الذي', 'الذين',
@@ -77,7 +80,7 @@ const STOPWORDS_BY_LANG: Record<string, Set<string>> = {
   ja: new Set(['の', 'に', 'は', 'を', 'た', 'が', 'で', 'て', 'と', 'し', 'れ', 'さ', 'ある', 'いる', 'も', 'する', 'から', 'な', 'こと', 'として', 'い', 'や', 'れる', 'など', 'なっ', 'ない', 'この', 'ため']),
 };
 
-function normalizeToken(token: string): string {
+export function normalizeToken(token: string): string {
   return token
     .toLowerCase()
     .normalize('NFD')
@@ -102,12 +105,58 @@ export function extractTokens(text: string): string[] {
   return text.match(/[\p{L}\p{N}][\p{L}\p{N}\-']*/gu) || [];
 }
 
+/**
+ * Preserves bullet-point & definition lines (`- `, `• `, `1. `, `Term: ...`)
+ * so pasted study outlines and summaries stay cleanly segmented.
+ */
 export function splitSentences(text: string): string[] {
-  const normalized = text.replace(/\n+/g, ' ').replace(/\s+/g, ' ').trim();
-  const raw = normalized.split(/(?<=[.!?。！？؛])\s+/u);
-  return raw
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 24 && countWords(s) >= 5);
+  const lines = text
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((l) => l.replace(/^[\s\-*•◦▪▸]+/, '').trim())
+    .filter(Boolean);
+
+  const collected: string[] = [];
+  let buffer = '';
+
+  const flushBuffer = () => {
+    if (!buffer.trim()) return;
+    const parts = buffer
+      .trim()
+      .split(/(?<=[.!?。！？؛])\s+/u)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 16 && countWords(s) >= 4);
+    collected.push(...parts);
+    buffer = '';
+  };
+
+  for (const line of lines) {
+    const isStandaloneFact =
+      /^(\d+[.)]\s+|#{1,4}\s+)/.test(line) ||
+      /^[^:]{2,45}:\s+\S+/.test(line) ||
+      /[.!?。！？؛:]$/.test(line);
+
+    if (isStandaloneFact && buffer) {
+      flushBuffer();
+    }
+
+    if (/^[^:]{2,45}:\s+\S+/.test(line) && countWords(line) >= 4) {
+      const cleanLine = line.replace(/^#{1,4}\s+/, '').trim();
+      collected.push(cleanLine);
+    } else {
+      buffer = buffer ? `${buffer} ${line}` : line;
+      if (/[.!?。！？؛]$/.test(line)) {
+        flushBuffer();
+      }
+    }
+  }
+  flushBuffer();
+
+  // Fallback for single-sentence or compact inputs
+  if (collected.length === 0 && countWords(text) >= 4) {
+    return [text.trim()];
+  }
+  return collected;
 }
 
 export function extractKeyTerms(text: string, lang: SupportedLang, limit = 24): string[] {
@@ -125,7 +174,10 @@ export function extractKeyTerms(text: string, lang: SupportedLang, limit = 24): 
       const key = normalizeToken(rawTok);
       if (key.length < 3) continue;
       tf[key] = (tf[key] || 0) + 1;
-      if (!displayForm[key] || (/^[A-ZÁÉÍÓÚÑ]/.test(rawTok) && !/^[A-ZÁÉÍÓÚÑ]/.test(displayForm[key]))) {
+      if (
+        !displayForm[key] ||
+        (/^[A-ZÁÉÍÓÚÑ]/.test(rawTok) && !/^[A-ZÁÉÍÓÚÑ]/.test(displayForm[key]))
+      ) {
         displayForm[key] = rawTok;
       }
       if (!seenInSentence.has(key)) {
@@ -137,15 +189,137 @@ export function extractKeyTerms(text: string, lang: SupportedLang, limit = 24): 
 
   const scored = Object.entries(tf).map(([key, count]) => {
     const idf = Math.log(1 + totalDocs / (1 + (df[key] || 1)));
-    const lengthBonus = Math.min(1.4, 0.8 + key.length * 0.05);
+    const lengthBonus = Math.min(1.45, 0.8 + key.length * 0.05);
+    const capitalizedBonus = /^[A-ZÁÉÍÓÚÑ]/.test(displayForm[key] || '') ? 1.15 : 1.0;
     return {
       term: displayForm[key] || key,
-      score: count * idf * lengthBonus,
+      score: count * idf * lengthBonus * capitalizedBonus,
     };
   });
 
   scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, limit).map((s) => s.term);
+}
+
+interface ExtractedFact {
+  kind: 'definition' | 'numeric' | 'causal' | 'statement';
+  subject?: string;
+  predicate?: string;
+  numericToken?: string;
+  sentence: string;
+}
+
+function classifySentenceFact(sentence: string): ExtractedFact {
+  // 1. Colon definition: "Term: Explanation"
+  const colonMatch = sentence.match(/^([A-ZÁÉÍÓÚÑ\p{L}0-9\s\-()]{2,48}):\s+(.{12,})$/u);
+  if (colonMatch && countWords(colonMatch[1]) <= 6) {
+    return {
+      kind: 'definition',
+      subject: colonMatch[1].trim(),
+      predicate: colonMatch[2].trim(),
+      sentence,
+    };
+  }
+
+  // 2. Verb definition in ES / EN / FR / DE / PT
+  const defMatch = sentence.match(
+    /^(.{3,52}?)\s+(es|son|se define como|consiste en|significa|representa|refers to|is defined as|is a|is the|are|means|constitutes|est|sont|ist|sind|é|são)\s+(.{12,})$/iu
+  );
+  if (defMatch && countWords(defMatch[1]) <= 6) {
+    return {
+      kind: 'definition',
+      subject: defMatch[1].replace(/^(el|la|los|las|un|una|the|a|an|le|la|les|der|die|das|o|a)\s+/i, '').trim(),
+      predicate: `${defMatch[2]} ${defMatch[3]}`.trim(),
+      sentence,
+    };
+  }
+
+  // 3. Numeric / Date / Percentage fact
+  const numMatch = sentence.match(/\b(\d{1,4}(?:[.,]\d+)?%?(?:\s?(?:a|to|-|–)\s?\d{1,4}(?:[.,]\d+)?%?)?)\b/);
+  if (numMatch && !/^\d{1,2}[.)]$/.test(numMatch[1])) {
+    return {
+      kind: 'numeric',
+      numericToken: numMatch[1],
+      sentence,
+    };
+  }
+
+  // 4. Causal / Purpose statement
+  if (/\b(porque|debido a|provoca|genera|permite|produce|para que|therefore|because|causes|leads to|enables|results in)\b/iu.test(sentence)) {
+    return {
+      kind: 'causal',
+      sentence,
+    };
+  }
+
+  return { kind: 'statement', sentence };
+}
+
+function buildNumericDistractors(token: string, seedStr: string): string[] {
+  const isPercent = token.includes('%');
+  const numOnly = parseFloat(token.replace('%', '').replace(',', '.'));
+  if (Number.isNaN(numOnly)) return [];
+
+  const offsets =
+    numOnly >= 1500 && numOnly <= 2100
+      ? [-12, -4, 5, 11, -20, 8]
+      : numOnly <= 10
+      ? [-2, -1, 1, 2, 3]
+      : [-30, -15, 15, 25, 40];
+
+  const results: string[] = [];
+  const shuffledOffsets = shuffleDeterministic(offsets, seedStr);
+
+  for (const off of shuffledOffsets) {
+    let candidateVal: number;
+    if (numOnly >= 1500 && numOnly <= 2100) {
+      candidateVal = Math.round(numOnly + off);
+    } else if (numOnly <= 10) {
+      candidateVal = Math.max(1, Math.round((numOnly + off) * 10) / 10);
+    } else {
+      candidateVal = Math.max(1, Math.round(numOnly * (1 + off / 100)));
+      if (candidateVal === numOnly) candidateVal = Math.round(numOnly + (off > 0 ? 5 : -5));
+    }
+    const formatted = isPercent ? `${candidateVal}%` : String(candidateVal);
+    if (formatted !== token && !results.includes(formatted)) {
+      results.push(formatted);
+    }
+    if (results.length >= 3) break;
+  }
+
+  return results;
+}
+
+export interface LiveTextAnalysis {
+  words: number;
+  sentences: number;
+  definitions: number;
+  numericFacts: number;
+  topConcepts: string[];
+  estimatedQuestions: number;
+}
+
+export function analyzeRawTextSummary(rawText: string, lang: SupportedLang): LiveTextAnalysis {
+  const cleaned = cleanRawText(rawText);
+  const words = countWords(cleaned);
+  const sentences = splitSentences(cleaned);
+  const facts = sentences.map(classifySentenceFact);
+  const definitions = facts.filter((f) => f.kind === 'definition').length;
+  const numericFacts = facts.filter((f) => f.kind === 'numeric').length;
+  const topConcepts = extractKeyTerms(cleaned, lang, 8);
+  const estimatedQuestions = Math.max(
+    sentences.length > 0 ? 4 : 0,
+    Math.min(28, sentences.length * 2 + Math.ceil(topConcepts.length / 2))
+  );
+
+  return {
+    words,
+    sentences: sentences.length,
+    definitions,
+    numericFacts,
+    topConcepts,
+    estimatedQuestions,
+  };
 }
 
 function segmentIntoSections(
@@ -158,7 +332,7 @@ function segmentIntoSections(
   const paragraphs = cleaned
     .split(/\n{2,}/)
     .map((p) => p.trim())
-    .filter((p) => p.length > 15);
+    .filter((p) => p.length > 10);
 
   const headings = new Set(detectHeadingsFromText(cleaned));
   const rawBlocks: { title: string; body: string[] }[] = [];
@@ -196,18 +370,20 @@ function segmentIntoSections(
     rawBlocks.push(currentBlock);
   }
 
-  // If fewer than 2 blocks, chunk paragraphs evenly into 3-4 units
   let normalizedBlocks = rawBlocks;
   if (normalizedBlocks.length < 2) {
     const allSentences = splitSentences(cleaned);
-    const targetCount = Math.min(maxSections, Math.max(2, Math.ceil(allSentences.length / 4)));
+    const targetCount = Math.min(maxSections, Math.max(1, Math.ceil(allSentences.length / 4)));
     const chunkSize = Math.max(1, Math.ceil(allSentences.length / targetCount));
     normalizedBlocks = [];
     for (let i = 0; i < allSentences.length; i += chunkSize) {
       const slice = allSentences.slice(i, i + chunkSize);
-      const sliceText = slice.join(' ');
+      const sliceText = slice.join('\n');
       const topTerms = extractKeyTerms(sliceText, lang, 2);
-      const blockTitle = topTerms.length > 0 ? `${title}: ${topTerms.join(' & ')}` : `${title} — Part ${normalizedBlocks.length + 1}`;
+      const blockTitle =
+        topTerms.length > 0
+          ? `${title}: ${topTerms.join(' · ')}`
+          : `${title} — ${normalizedBlocks.length + 1}`;
       normalizedBlocks.push({
         title: blockTitle.slice(0, 64),
         body: [sliceText],
@@ -215,20 +391,21 @@ function segmentIntoSections(
     }
   }
 
-  // Merge excess blocks down to maxSections
   while (normalizedBlocks.length > maxSections) {
     const last = normalizedBlocks.pop()!;
-    normalizedBlocks[normalizedBlocks.length - 1].body.push(last.title + '. ' + last.body.join('\n'));
+    normalizedBlocks[normalizedBlocks.length - 1].body.push(
+      last.title + '. ' + last.body.join('\n')
+    );
   }
 
   return normalizedBlocks.map((block, idx) => {
     const content = block.body.join('\n\n');
     const sentences = splitSentences(content);
-    const keyConcepts = extractKeyTerms(content, lang, 6);
+    const keyConcepts = extractKeyTerms(content, lang, 8);
     return {
       id: `sec_${idx + 1}`,
       index: idx + 1,
-      title: block.title || `Module ${idx + 1}`,
+      title: block.title || `Unit ${idx + 1}`,
       content,
       keyConcepts,
       sentences: sentences.length > 0 ? sentences : [content],
@@ -247,20 +424,34 @@ function createClozeFromSentence(
   candidates: string[],
   globalTerms: string[]
 ): ClozeExercise | null {
-  const orderedCandidates = [...candidates, ...globalTerms];
+  const fact = classifySentenceFact(sentence);
   let chosenTerm = '';
   let matchIndex = -1;
   let matchedExact = '';
 
-  for (const cand of orderedCandidates) {
-    if (cand.length < 4) continue;
-    const regex = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(cand)}(?![\\p{L}\\p{N}])`, 'iu');
+  // Prefer the subject of a definition or a numeric fact if present
+  if (fact.kind === 'definition' && fact.subject && fact.subject.length >= 3) {
+    const regex = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(fact.subject)}(?![\\p{L}\\p{N}])`, 'iu');
     const m = regex.exec(sentence);
     if (m && m.index !== undefined) {
       chosenTerm = m[0];
       matchIndex = m.index;
       matchedExact = m[0];
-      break;
+    }
+  }
+
+  if (!chosenTerm) {
+    const orderedCandidates = [...candidates, ...globalTerms];
+    for (const cand of orderedCandidates) {
+      if (cand.length < 4) continue;
+      const regex = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(cand)}(?![\\p{L}\\p{N}])`, 'iu');
+      const m = regex.exec(sentence);
+      if (m && m.index !== undefined) {
+        chosenTerm = m[0];
+        matchIndex = m.index;
+        matchedExact = m[0];
+        break;
+      }
     }
   }
 
@@ -290,7 +481,7 @@ function createClozeFromSentence(
     answer: chosenTerm,
     promptAfter,
     wordBank,
-    hint: `${chosenTerm.slice(0, 2)}... (${chosenTerm.length})`,
+    hint: `${chosenTerm.slice(0, 2)}${'·'.repeat(Math.max(2, Math.min(8, chosenTerm.length - 2)))} (${chosenTerm.length})`,
   };
 }
 
@@ -314,15 +505,270 @@ function findSentenceWithTerm(sentences: string[], term: string): string {
   return hit || sentences[0] || '';
 }
 
-function buildExamNodes(sections: StudySection[], globalTerms: string[], lang: SupportedLang): CourseNode[] {
+function buildMatchPairsForSection(
+  sec: StudySection,
+  lang: SupportedLang,
+  idSuffix: string
+): MatchPairsExercise | null {
+  const pairs: MatchPairItem[] = [];
+  const usedTerms = new Set<string>();
+
+  for (const sent of sec.sentences) {
+    const fact = classifySentenceFact(sent);
+    if (fact.kind === 'definition' && fact.subject && fact.predicate) {
+      const norm = normalizeToken(fact.subject);
+      if (!usedTerms.has(norm) && fact.predicate.length >= 10) {
+        usedTerms.add(norm);
+        pairs.push({
+          id: `pair_${pairs.length}`,
+          term: fact.subject,
+          clue: fact.predicate.slice(0, 110),
+        });
+      }
+    }
+    if (pairs.length >= 4) break;
+  }
+
+  if (pairs.length < 3) {
+    for (const term of sec.keyConcepts) {
+      const norm = normalizeToken(term);
+      if (usedTerms.has(norm)) continue;
+      const sent = findSentenceWithTerm(sec.sentences, term);
+      if (!sent) continue;
+      const regex = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(term)}(?![\\p{L}\\p{N}])`, 'iu');
+      const maskedClue = regex.test(sent) ? sent.replace(regex, '_____') : sent;
+      usedTerms.add(norm);
+      pairs.push({
+        id: `pair_${pairs.length}`,
+        term,
+        clue: maskedClue.slice(0, 115),
+      });
+      if (pairs.length >= 4) break;
+    }
+  }
+
+  if (pairs.length < 2) return null;
+
+  const prompt =
+    lang === 'es'
+      ? 'Relaciona cada concepto clave con su definición o pista del texto:'
+      : lang === 'fr'
+      ? 'Associez chaque concept clé à sa définition ou son indice :'
+      : lang === 'de'
+      ? 'Ordnen Sie jeden Schlüsselbegriff der passenden Erklärung zu:'
+      : lang === 'pt'
+      ? 'Relacione cada conceito-chave com sua definição ou pista:'
+      : 'Match each key concept with its definition or clue from the text:';
+
+  return {
+    id: `match_${sec.id}_${idSuffix}`,
+    kind: 'match-pairs',
+    sectionId: sec.id,
+    prompt,
+    pairs,
+  };
+}
+
+function mutateStatementToFalse(
+  sentence: string,
+  sectionTerms: string[],
+  globalTerms: string[]
+): { statement: string; mutated: boolean } {
+  // 1. Numeric mutation
+  const numMatch = sentence.match(/\b(\d{2,4})\b/);
+  if (numMatch) {
+    const origNum = parseInt(numMatch[1], 10);
+    const altered = origNum > 1900 ? origNum - 14 : Math.max(2, Math.round(origNum * 1.5));
+    return { statement: sentence.replace(numMatch[1], String(altered)), mutated: true };
+  }
+
+  // 2. Polarity / antonym / quantifier flip (ES + EN)
+  const polarityPairs: [RegExp, string][] = [
+    [/\baumenta\b/i, 'disminuye'],
+    [/\bdisminuye\b/i, 'aumenta'],
+    [/\bmayor\b/i, 'menor'],
+    [/\bmenor\b/i, 'mayor'],
+    [/\bantes\b/i, 'después'],
+    [/\bdespués\b/i, 'antes'],
+    [/\bsiempre\b/i, 'nunca'],
+    [/\bnunca\b/i, 'siempre'],
+    [/\btodos\b/i, 'ninguno de'],
+    [/\bpermit[ea]\b/i, 'impide'],
+    [/\bimpide\b/i, 'permite'],
+    [/\bsupera\b/i, 'queda por debajo de'],
+    [/\bincreases?\b/i, 'decreases'],
+    [/\bdecreases?\b/i, 'increases'],
+    [/\bgreater\b/i, 'smaller'],
+    [/\bbefore\b/i, 'after'],
+    [/\bafter\b/i, 'before'],
+    [/\balways\b/i, 'never'],
+    [/\bnever\b/i, 'always'],
+    [/\bwithout\b/i, 'exclusively with'],
+    [/\bno\s+es\b/i, 'es'],
+    [/\bes\b/i, 'no es'],
+    [/\bis\s+not\b/i, 'is'],
+    [/\bis\b/i, 'is not'],
+  ];
+
+  for (const [pattern, replacement] of polarityPairs) {
+    if (pattern.test(sentence)) {
+      return { statement: sentence.replace(pattern, replacement), mutated: true };
+    }
+  }
+
+  // 3. Entity swap
+  const termA = sectionTerms[0];
+  const altTerm = globalTerms.find(
+    (g) => termA && normalizeToken(g) !== normalizeToken(termA)
+  );
+  if (termA && altTerm) {
+    const regex = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(termA)}(?![\\p{L}\\p{N}])`, 'iu');
+    if (regex.test(sentence)) {
+      return { statement: sentence.replace(regex, altTerm), mutated: true };
+    }
+  }
+
+  return { statement: sentence, mutated: false };
+}
+
+function buildSmartMcq(
+  id: string,
+  sectionId: string,
+  sentence: string,
+  sectionConcepts: string[],
+  globalTerms: string[],
+  lang: SupportedLang,
+  seedIndex: number
+): McqExercise | null {
+  const fact = classifySentenceFact(sentence);
+
+  // Case A: Definition question ("Según el texto, ¿qué corresponde a esta definición?")
+  if (fact.kind === 'definition' && fact.subject && fact.predicate) {
+    const distractors = globalTerms
+      .filter((t) => normalizeToken(t) !== normalizeToken(fact.subject!))
+      .slice(seedIndex, seedIndex + 3);
+
+    if (distractors.length >= 2) {
+      while (distractors.length < 3) {
+        distractors.push(sectionConcepts[distractors.length % Math.max(1, sectionConcepts.length)] || 'N/A');
+      }
+      const uniqueDistractors = distractors.slice(0, 3);
+      const options = shuffleDeterministic([fact.subject, ...uniqueDistractors], `def_${id}`);
+      const qPrompt =
+        lang === 'es'
+          ? `Según el texto, ¿qué concepto se describe como "${fact.predicate}"?`
+          : lang === 'fr'
+          ? `Selon le texte, quel concept est décrit comme « ${fact.predicate} » ?`
+          : lang === 'de'
+          ? `Welcher Begriff wird im Text als „${fact.predicate}“ beschrieben?`
+          : lang === 'pt'
+          ? `Segundo o texto, qual conceito é descrito como "${fact.predicate}"?`
+          : `According to the text, which concept is described as "${fact.predicate}"?`;
+
+      return {
+        id,
+        kind: 'mcq',
+        sectionId,
+        question: qPrompt,
+        options,
+        correctIndex: options.indexOf(fact.subject),
+        explanation: sentence,
+      };
+    }
+  }
+
+  // Case B: Numeric / Date question with smart numeric distractors
+  if (fact.kind === 'numeric' && fact.numericToken) {
+    const numDistractors = buildNumericDistractors(fact.numericToken, id);
+    if (numDistractors.length === 3) {
+      const masked = sentence.replace(fact.numericToken, '_____');
+      const options = shuffleDeterministic([fact.numericToken, ...numDistractors], `num_${id}`);
+      const qPrompt =
+        lang === 'es'
+          ? `¿Cuál es el dato exacto que completa el texto? "${masked}"`
+          : lang === 'fr'
+          ? `Quelle donnée exacte complète le texte ? « ${masked} »`
+          : lang === 'de'
+          ? `Welcher genaue Wert vervollständigt den Text? „${masked}“`
+          : lang === 'pt'
+          ? `Qual é o dado exato que completa o texto? "${masked}"`
+          : `Which exact figure or date completes this statement from the text? "${masked}"`;
+
+      return {
+        id,
+        kind: 'mcq',
+        sectionId,
+        question: qPrompt,
+        options,
+        correctIndex: options.indexOf(fact.numericToken),
+        explanation: sentence,
+      };
+    }
+  }
+
+  // Case C: Contextual cloze MCQ with same-text distractors
+  const cloze = createClozeFromSentence(`${id}_cl`, sectionId, sentence, sectionConcepts, globalTerms);
+  if (!cloze) return null;
+
+  const distractors = globalTerms
+    .filter((t) => normalizeToken(t) !== normalizeToken(cloze.answer))
+    .slice(seedIndex, seedIndex + 3);
+
+  const fallbackLocalized =
+    lang === 'es'
+      ? ['Hipótesis', 'Variable', 'Criterio', 'Contexto']
+      : ['Hypothesis', 'Variable', 'Criterion', 'Context'];
+
+  for (const fb of fallbackLocalized) {
+    if (distractors.length >= 3) break;
+    if (normalizeToken(fb) !== normalizeToken(cloze.answer) && !distractors.includes(fb)) {
+      distractors.push(fb);
+    }
+  }
+
+  const options = shuffleDeterministic([cloze.answer, ...distractors.slice(0, 3)], id);
+  const qPrefix =
+    fact.kind === 'causal'
+      ? lang === 'es'
+        ? 'Identifica el elemento clave en esta relación causa-efecto:'
+        : 'Identify the key factor in this cause-and-effect relationship:'
+      : lang === 'es'
+      ? 'Selecciona el término exacto según el texto:'
+      : lang === 'fr'
+      ? 'Sélectionnez le terme exact selon le texte :'
+      : lang === 'de'
+      ? 'Wählen Sie den passenden Begriff laut Text:'
+      : lang === 'pt'
+      ? 'Selecione o termo exato de acordo com o texto:'
+      : 'Select the exact term from your text:';
+
+  return {
+    id,
+    kind: 'mcq',
+    sectionId,
+    question: `${qPrefix} "${cloze.promptBefore} _____ ${cloze.promptAfter}"`,
+    options,
+    correctIndex: options.indexOf(cloze.answer),
+    explanation: sentence,
+  };
+}
+
+function buildExamNodes(
+  sections: StudySection[],
+  globalTerms: string[],
+  lang: SupportedLang
+): CourseNode[] {
   const nodes: CourseNode[] = [];
 
   sections.forEach((sec, idx) => {
     const stage1Exercises: ExerciseItem[] = [];
-    const concepts = sec.keyConcepts.slice(0, 3);
+    const concepts =
+      sec.keyConcepts.length > 0
+        ? sec.keyConcepts.slice(0, 3)
+        : [sec.title];
 
     concepts.forEach((term, cIdx) => {
-      const ctx = findSentenceWithTerm(sec.sentences, term);
+      const ctx = findSentenceWithTerm(sec.sentences, term) || sec.content;
       const related = sec.keyConcepts.filter((k) => k !== term).slice(0, 4);
       const card: ConceptCardExercise = {
         id: `exam_card_${sec.id}_${cIdx}`,
@@ -331,12 +777,16 @@ function buildExamNodes(sections: StudySection[], globalTerms: string[], lang: S
         term,
         explanation: ctx,
         keywords: related.length > 0 ? related : globalTerms.slice(0, 3),
-        contextSentence: sec.sentences[(cIdx + 1) % sec.sentences.length] || ctx,
+        contextSentence: sec.sentences[(cIdx + 1) % Math.max(1, sec.sentences.length)] || ctx,
       };
       stage1Exercises.push(card);
     });
 
-    // Cloze exercises inside same unit or stage 2
+    const matchEx = buildMatchPairsForSection(sec, lang, 'exam');
+    if (matchEx) {
+      stage1Exercises.push(matchEx);
+    }
+
     const stage2Exercises: ExerciseItem[] = [];
     sec.sentences.slice(0, 3).forEach((sent, sIdx) => {
       const cloze = createClozeFromSentence(
@@ -349,11 +799,10 @@ function buildExamNodes(sections: StudySection[], globalTerms: string[], lang: S
       if (cloze) stage2Exercises.push(cloze);
     });
 
-    // Stage 3: Essay rubric question
     const mainTerm = sec.keyConcepts[0] || sec.title;
     const promptPrefix =
       lang === 'es'
-        ? `Explica con tus palabras el papel y las implicaciones de "${mainTerm}" dentro de "${sec.title}".`
+        ? `Explica con tus palabras qué es y qué papel cumple "${mainTerm}" en "${sec.title}".`
         : lang === 'fr'
         ? `Expliquez avec vos propres mots le rôle et les implications de "${mainTerm}" dans "${sec.title}".`
         : lang === 'de'
@@ -376,8 +825,8 @@ function buildExamNodes(sections: StudySection[], globalTerms: string[], lang: S
         id: `node_${idx}_concepts`,
         unitIndex: idx + 1,
         title: sec.title,
-        subtitle: stage1Exercises.map((e) => (e as ConceptCardExercise).term).join(' · '),
-        stageLabel: 'Phase 1 · Core Concepts',
+        subtitle: concepts.join(' · '),
+        stageLabel: lang === 'es' ? 'Fase 1 · Conceptos y Parejas' : 'Phase 1 · Concepts & Match',
         exercises: stage1Exercises,
       });
     }
@@ -386,8 +835,11 @@ function buildExamNodes(sections: StudySection[], globalTerms: string[], lang: S
       id: `node_${idx}_recall`,
       unitIndex: idx + 1,
       title: `${sec.title}`,
-      subtitle: `${stage2Exercises.length} Cloze + 1 Rubric Essay`,
-      stageLabel: 'Phase 2 & 3 · Cloze & Essay',
+      subtitle:
+        lang === 'es'
+          ? `${stage2Exercises.length} huecos + 1 desarrollo con rúbrica`
+          : `${stage2Exercises.length} Cloze + 1 Rubric Essay`,
+      stageLabel: lang === 'es' ? 'Fase 2 y 3 · Huecos y Desarrollo' : 'Phase 2 & 3 · Cloze & Essay',
       exercises: [...stage2Exercises, essay],
     });
   });
@@ -395,97 +847,81 @@ function buildExamNodes(sections: StudySection[], globalTerms: string[], lang: S
   return nodes;
 }
 
-function buildTestNodes(sections: StudySection[], globalTerms: string[], lang: SupportedLang): CourseNode[] {
+function buildTestNodes(
+  sections: StudySection[],
+  globalTerms: string[],
+  lang: SupportedLang
+): CourseNode[] {
   const nodes: CourseNode[] = [];
 
   sections.forEach((sec, idx) => {
     const exercises: ExerciseItem[] = [];
 
+    // 1. Smart MCQs (definitions, numeric dates/stats, causal & cloze)
     sec.sentences.slice(0, 4).forEach((sent, sIdx) => {
-      const cloze = createClozeFromSentence(
-        `test_cloze_${sec.id}_${sIdx}`,
+      const mcq = buildSmartMcq(
+        `test_mcq_${sec.id}_${sIdx}`,
         sec.id,
         sent,
         sec.keyConcepts,
-        globalTerms
+        globalTerms,
+        lang,
+        sIdx
       );
-      if (cloze) {
-        const distractors = globalTerms
-          .filter((t) => normalizeToken(t) !== normalizeToken(cloze.answer))
-          .slice(sIdx, sIdx + 3);
-        const fallbackPool = ['Context', 'Process', 'Factor', 'Principle'];
-        while (distractors.length < 3) {
-          distractors.push(fallbackPool[distractors.length % fallbackPool.length]);
-        }
-        const options = shuffleDeterministic([cloze.answer, ...distractors], `mcq_${sec.id}_${sIdx}`);
-        const qPrefix =
-          lang === 'es'
-            ? 'Completa la afirmación correcta del texto:'
-            : lang === 'fr'
-            ? 'Complétez l’affirmation exacte issue du document :'
-            : lang === 'de'
-            ? 'Vervollständigen Sie die korrekte Aussage aus dem Text:'
-            : 'Complete the accurate statement from the material:';
-
-        const mcq: McqExercise = {
-          id: `test_mcq_${sec.id}_${sIdx}`,
-          kind: 'mcq',
-          sectionId: sec.id,
-          question: `${qPrefix} "${cloze.promptBefore} _____ ${cloze.promptAfter}"`,
-          options,
-          correctIndex: options.indexOf(cloze.answer),
-          explanation: sent,
-        };
-        exercises.push(mcq);
-
-        if (sIdx % 2 === 1) {
-          exercises.push(cloze);
-        }
-      }
+      if (mcq) exercises.push(mcq);
     });
 
-    // True / False with factual mutation
-    const tfSentence = sec.sentences[0];
-    if (tfSentence) {
-      const numberMatch = tfSentence.match(/\b(\d{2,4})\b/);
-      const makeFalse = idx % 2 === 1;
-      let statement = tfSentence;
-      let isTrue = true;
-
-      if (makeFalse) {
-        if (numberMatch) {
-          const origNum = parseInt(numberMatch[1], 10);
-          const altered = origNum > 1900 ? origNum - 12 : Math.max(2, Math.round(origNum * 1.5));
-          statement = tfSentence.replace(numberMatch[1], String(altered));
-          isTrue = false;
-        } else if (sec.keyConcepts.length >= 2) {
-          const termA = sec.keyConcepts[0];
-          const altTerm = globalTerms.find((g) => normalizeToken(g) !== normalizeToken(termA));
-          const regex = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(termA)}(?![\\p{L}\\p{N}])`, 'iu');
-          if (altTerm && regex.test(tfSentence)) {
-            statement = tfSentence.replace(regex, altTerm);
-            isTrue = false;
-          }
-        }
-      }
-
-      const tf: TrueFalseExercise = {
-        id: `test_tf_${sec.id}`,
-        kind: 'true-false',
-        sectionId: sec.id,
-        statement,
-        isTrue,
-        justification: tfSentence,
-      };
-      exercises.push(tf);
+    // 2. Active Cloze typing/wordbank drill
+    if (sec.sentences.length > 0) {
+      const clozeTarget = sec.sentences[Math.min(1, sec.sentences.length - 1)];
+      const cloze = createClozeFromSentence(
+        `test_cloze_${sec.id}_0`,
+        sec.id,
+        clozeTarget,
+        sec.keyConcepts,
+        globalTerms
+      );
+      if (cloze) exercises.push(cloze);
     }
+
+    // 3. Matching pairs drill
+    const matchEx = buildMatchPairsForSection(sec, lang, 'test');
+    if (matchEx) exercises.push(matchEx);
+
+    // 4. Smart True / False drills (up to 2 per unit)
+    sec.sentences.slice(0, 2).forEach((tfSentence, tIdx) => {
+      const shouldMutate = (idx + tIdx) % 2 === 1;
+      if (shouldMutate) {
+        const res = mutateStatementToFalse(tfSentence, sec.keyConcepts, globalTerms);
+        exercises.push({
+          id: `test_tf_${sec.id}_${tIdx}`,
+          kind: 'true-false',
+          sectionId: sec.id,
+          statement: res.statement,
+          isTrue: !res.mutated,
+          justification: tfSentence,
+        } satisfies TrueFalseExercise);
+      } else {
+        exercises.push({
+          id: `test_tf_${sec.id}_${tIdx}`,
+          kind: 'true-false',
+          sectionId: sec.id,
+          statement: tfSentence,
+          isTrue: true,
+          justification: tfSentence,
+        } satisfies TrueFalseExercise);
+      }
+    });
 
     nodes.push({
       id: `node_test_${idx}`,
       unitIndex: idx + 1,
       title: sec.title,
-      subtitle: `${exercises.length} Quiz & True/False Drills`,
-      stageLabel: `Quiz Drill ${idx + 1}`,
+      subtitle:
+        lang === 'es'
+          ? `${exercises.length} pruebas (Test · Huecos · Parejas · V/F)`
+          : `${exercises.length} drills (Quiz · Cloze · Match · T/F)`,
+      stageLabel: lang === 'es' ? `Batería Test ${idx + 1}` : `Quiz Drill ${idx + 1}`,
       exercises,
     });
   });
@@ -493,7 +929,11 @@ function buildTestNodes(sections: StudySection[], globalTerms: string[], lang: S
   return nodes;
 }
 
-function buildDebateNodes(sections: StudySection[], globalTerms: string[], lang: SupportedLang): CourseNode[] {
+function buildDebateNodes(
+  sections: StudySection[],
+  globalTerms: string[],
+  lang: SupportedLang
+): CourseNode[] {
   const nodes: CourseNode[] = [];
 
   sections.forEach((sec, idx) => {
@@ -502,9 +942,10 @@ function buildDebateNodes(sections: StudySection[], globalTerms: string[], lang:
     const s1 = sec.sentences[1] || s0;
     const s2 = sec.sentences[2] || s1;
     const mainTerm = sec.keyConcepts[0] || sec.title;
-    const altTerm = globalTerms.find((t) => normalizeToken(t) !== normalizeToken(mainTerm)) || 'external factors';
+    const altTerm =
+      globalTerms.find((t) => normalizeToken(t) !== normalizeToken(mainTerm)) ||
+      (lang === 'es' ? 'factores externos' : 'external factors');
 
-    // 1. Argument Spotter (Sound vs Fallacy/Unsupported)
     const spotterPrompt =
       lang === 'es'
         ? `¿Qué argumento sobre "${mainTerm}" está sólidamente respaldado por el texto?`
@@ -525,17 +966,26 @@ function buildDebateNodes(sections: StudySection[], globalTerms: string[], lang:
         {
           text: soundArg,
           isSound: true,
-          reason: 'Directly grounded in explicit evidence and causal framing from the source text.',
+          reason:
+            lang === 'es'
+              ? 'Respaldado directamente por la evidencia y relación causal del texto.'
+              : 'Directly grounded in explicit evidence and causal framing from the source text.',
         },
         {
           text: overgeneralized,
           isSound: false,
-          reason: 'Absolute overgeneralization fallacy ("exclusively / without exception") unsupported by the text.',
+          reason:
+            lang === 'es'
+              ? 'Falacia de sobregeneralización absoluta ("sin excepción") no respaldada por el texto.'
+              : 'Absolute overgeneralization fallacy ("exclusively / without exception") unsupported by the text.',
         },
         {
           text: strawman,
           isSound: false,
-          reason: 'Strawman distortion that inverts or dismisses the documented role of the concept.',
+          reason:
+            lang === 'es'
+              ? 'Distorsión (hombre de paja) que invierte o minimiza la tesis original.'
+              : 'Strawman distortion that inverts or dismisses the documented role of the concept.',
         },
       ],
       `spot_${sec.id}`
@@ -550,7 +1000,6 @@ function buildDebateNodes(sections: StudySection[], globalTerms: string[], lang:
     };
     exercises.push(spotter);
 
-    // 2. Logical Sequence (Thesis -> Evidence -> Consequence)
     const sequence: DebateSequenceExercise = {
       id: `debate_seq_${sec.id}`,
       kind: 'debate-sequence',
@@ -563,31 +1012,43 @@ function buildDebateNodes(sections: StudySection[], globalTerms: string[], lang:
         { role: 'thesis', text: s0 },
         {
           role: 'evidence',
-          text: s1 !== s0 ? s1 : `Key mechanism: ${sec.keyConcepts.slice(0, 3).join(', ')} operate directly in ${sec.title}.`,
+          text:
+            s1 !== s0
+              ? s1
+              : lang === 'es'
+              ? `Mecanismo clave: ${sec.keyConcepts.slice(0, 3).join(', ')} operan directamente en ${sec.title}.`
+              : `Key mechanism: ${sec.keyConcepts.slice(0, 3).join(', ')} operate directly in ${sec.title}.`,
         },
         {
           role: 'consequence',
           text:
             s2 !== s1 && s2 !== s0
               ? s2
+              : lang === 'es'
+              ? `Por consiguiente, tener en cuenta ${mainTerm} resulta decisivo al analizar ${sec.title}.`
               : `Therefore, accounting for ${mainTerm} is essential when evaluating outcomes in ${sec.title}.`,
         },
       ],
     };
     exercises.push(sequence);
 
-    // 3. Rapid Rebuttal
     const objection =
       lang === 'es'
         ? `Objeción: "${mainTerm} es un detalle secundario que no afecta la conclusión principal." ¿Cómo la rebates con el texto?`
         : `Objection: "${mainTerm} is merely incidental and does not alter the core conclusion." How do you rebut using the text?`;
 
     const rebuttalOptions = shuffleDeterministic(
-      [
-        s0,
-        `Ignore ${mainTerm} entirely and pivot to an unrelated personal anecdote.`,
-        `Concede that ${mainTerm} has no evidence and change the topic to ${altTerm}.`,
-      ],
+      lang === 'es'
+        ? [
+            s0,
+            `Ignorar ${mainTerm} por completo y desviar el debate hacia una anécdota personal.`,
+            `Conceder que ${mainTerm} carece de evidencia y cambiar de tema hacia ${altTerm}.`,
+          ]
+        : [
+            s0,
+            `Ignore ${mainTerm} entirely and pivot to an unrelated personal anecdote.`,
+            `Concede that ${mainTerm} has no evidence and change the topic to ${altTerm}.`,
+          ],
       `reb_${sec.id}`
     );
 
@@ -607,8 +1068,11 @@ function buildDebateNodes(sections: StudySection[], globalTerms: string[], lang:
       id: `node_debate_${idx}`,
       unitIndex: idx + 1,
       title: sec.title,
-      subtitle: 'Argument Audit · Logic Order · Rebuttal',
-      stageLabel: `Debate Stage ${idx + 1}`,
+      subtitle:
+        lang === 'es'
+          ? 'Detectar falacias · Orden lógico · Réplica rápida'
+          : 'Argument Audit · Logic Order · Rebuttal',
+      stageLabel: lang === 'es' ? `Etapa Debate ${idx + 1}` : `Debate Stage ${idx + 1}`,
       exercises,
     });
   });
@@ -621,7 +1085,7 @@ function buildVerbatimNodes(rawText: string, title: string, lang: SupportedLang)
   const rawParagraphs = cleaned
     .split(/\n{2,}/)
     .map((p) => p.trim())
-    .filter((p) => p.length > 10);
+    .filter((p) => p.length > 8);
 
   const chunks: string[] = [];
   for (const para of rawParagraphs) {
@@ -679,9 +1143,15 @@ function buildVerbatimNodes(rawText: string, title: string, lang: SupportedLang)
     nodes.push({
       id: `node_verbatim_${idx}`,
       unitIndex: idx + 1,
-      title: `${title} — Block ${idx + 1}`,
-      subtitle: `${words} words · ~${exercise.estimatedSeconds}s at 130 wpm`,
-      stageLabel: `Stanza ${idx + 1} · 4-Step Recall`,
+      title: `${title} — ${lang === 'es' ? 'Bloque' : 'Block'} ${idx + 1}`,
+      subtitle:
+        lang === 'es'
+          ? `${words} palabras · ~${exercise.estimatedSeconds}s a 130 ppm`
+          : `${words} words · ~${exercise.estimatedSeconds}s at 130 wpm`,
+      stageLabel:
+        lang === 'es'
+          ? `Estrofa ${idx + 1} · 4 Pasos`
+          : `Stanza ${idx + 1} · 4-Step Recall`,
       exercises: [exercise],
     });
   });
@@ -750,6 +1220,7 @@ export function buildStudyCourse(params: {
     goal: params.goal,
     language: params.language,
     createdAt: Date.now(),
+    rawText: cleanedText,
     stats,
     keyTerms: globalTerms,
     sections,
@@ -772,6 +1243,18 @@ export function levenshteinDistance(a: string, b: string): number {
     }
   }
   return dp[m][n];
+}
+
+/**
+ * Accent-insensitive and minor-typo-tolerant verification for Cloze drills.
+ */
+export function checkClozeAnswer(userInput: string, expectedAnswer: string): boolean {
+  const normUser = normalizeToken(userInput.trim());
+  const normExp = normalizeToken(expectedAnswer.trim());
+  if (!normUser || !normExp) return false;
+  if (normUser === normExp) return true;
+  if (normExp.length >= 6 && levenshteinDistance(normUser, normExp) <= 1) return true;
+  return false;
 }
 
 export interface EssayEvaluationResult {

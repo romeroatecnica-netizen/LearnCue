@@ -1,10 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Flame, Globe, Heart, Infinity as InfinityIcon, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { AiPromptStudio } from './components/AiPromptStudio';
+import { CookieConsentBanner } from './components/CookieConsentBanner';
 import { EditorialGuide } from './components/EditorialGuide';
 import { ExerciseArena } from './components/ExerciseArena';
 import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { IngestionPanel } from './components/IngestionPanel';
+import { LegalPages } from './components/LegalPages';
+import { MindMapLab } from './components/MindMapLab';
+import { MnemonicsLab } from './components/MnemonicsLab';
 import { AffiliateShowcaseSection } from './components/MonetizationBlocks';
 import { ProfileModal } from './components/ProfileModal';
 import { SkillPath } from './components/SkillPath';
@@ -13,6 +18,7 @@ import {
   LANGUAGE_META,
   SUPPORTED_LANGUAGES,
   SupportedLang,
+  VALID_SITE_PAGES,
 } from './config/seo';
 import { buildStudyCourse } from './engine/studyEngine';
 import { TRANSLATIONS } from './i18n/translations';
@@ -20,6 +26,7 @@ import {
   AppStoragePayload,
   CourseNode,
   DocumentStats,
+  SitePage,
   StudyGoal,
   UserProfile,
 } from './types/study';
@@ -54,7 +61,17 @@ function detectInitialGoal(): StudyGoal {
       return g;
     }
   }
-  return 'exam';
+  return 'test';
+}
+
+function detectInitialPage(): SitePage {
+  if (typeof window !== 'undefined') {
+    const p = new URLSearchParams(window.location.search).get('page');
+    if (p && (VALID_SITE_PAGES as readonly string[]).includes(p)) {
+      return p as SitePage;
+    }
+  }
+  return 'home';
 }
 
 export default function App() {
@@ -68,6 +85,9 @@ export default function App() {
 
   const [lang, setLang] = useState<SupportedLang>(() => detectInitialLang(storage.preferredLang));
   const [goal, setGoal] = useState<StudyGoal>(() => detectInitialGoal());
+  const [activePage, setActivePage] = useState<SitePage>(() => detectInitialPage());
+  const [cookieBannerForceOpen, setCookieBannerForceOpen] = useState(false);
+
   const [activeSession, setActiveSession] = useState<{
     node: CourseNode;
     isQuickReview: boolean;
@@ -95,17 +115,27 @@ export default function App() {
   }, [storage, lang]);
 
   useEffect(() => {
-    syncDocumentSeo(lang, goal, {
-      title: t.seo.title,
-      description: t.seo.description,
-      howToName: t.seo.howToName,
-      howToSteps: t.seo.howToSteps,
-      faqs: t.editorial.faqs,
-      features: t.seo.features,
-    });
-  }, [lang, goal, t]);
+    syncDocumentSeo(
+      lang,
+      goal,
+      {
+        title: t.seo.title,
+        description: t.seo.description,
+        howToName: t.seo.howToName,
+        howToSteps: t.seo.howToSteps,
+        faqs: t.editorial.faqs,
+        features: t.seo.features,
+      },
+      activePage
+    );
+  }, [lang, goal, t, activePage]);
 
-  const updateUrlParams = (nextLang: SupportedLang, nextGoal: StudyGoal, includeGoal = false) => {
+  const updateUrlParams = (
+    nextLang: SupportedLang,
+    nextGoal: StudyGoal,
+    includeGoal = false,
+    nextPage: SitePage = activePage
+  ) => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     if (nextLang === 'en') {
@@ -113,22 +143,20 @@ export default function App() {
     } else {
       params.set('lang', nextLang);
     }
-    if (includeGoal || params.has('goal')) {
-      params.set('goal', nextGoal);
+
+    if (nextPage !== 'home') {
+      params.set('page', nextPage);
+      params.delete('goal');
+    } else {
+      params.delete('page');
+      if (includeGoal || params.has('goal')) {
+        params.set('goal', nextGoal);
+      }
     }
+
     const qs = params.toString();
     const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
     window.history.replaceState(null, '', nextUrl);
-  };
-
-  const handleSelectLang = (nextLang: SupportedLang) => {
-    setLang(nextLang);
-    updateUrlParams(nextLang, goal, false);
-  };
-
-  const handleSelectGoal = (nextGoal: StudyGoal) => {
-    setGoal(nextGoal);
-    updateUrlParams(lang, nextGoal, true);
   };
 
   const mutateActiveProfile = (updater: (p: UserProfile) => UserProfile) => {
@@ -140,11 +168,70 @@ export default function App() {
     }));
   };
 
+  const handleSelectLang = (nextLang: SupportedLang) => {
+    setLang(nextLang);
+    updateUrlParams(nextLang, goal, false, activePage);
+  };
+
+  const handleNavigatePage = (nextPage: SitePage, hash?: string) => {
+    setActivePage(nextPage);
+    if (nextPage !== 'home') {
+      setActiveSession(null);
+    }
+    updateUrlParams(lang, goal, false, nextPage);
+    window.setTimeout(() => {
+      if (nextPage === 'home' && hash) {
+        document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }, 40);
+  };
+
+  const handleSelectGoal = (nextGoal: StudyGoal) => {
+    setGoal(nextGoal);
+    setActivePage('home');
+    updateUrlParams(lang, nextGoal, true, 'home');
+
+    // Adapt any currently active course immediately to the newly chosen training mode
+    if (activeCourse && activeCourse.goal !== nextGoal) {
+      const sourceText =
+        activeCourse.rawText ||
+        activeCourse.sections.map((s) => `## ${s.title}\n${s.content}`).join('\n\n');
+
+      if (sourceText.trim().length > 10) {
+        const rebuilt = buildStudyCourse({
+          title: activeCourse.title,
+          rawText: sourceText,
+          goal: nextGoal,
+          language: lang,
+          stats: activeCourse.stats,
+        });
+        mutateActiveProfile((p) => ({
+          ...p,
+          courses: p.courses.map((c) =>
+            c.id === activeCourse.id
+              ? {
+                  ...rebuilt,
+                  id: activeCourse.id,
+                  createdAt: activeCourse.createdAt,
+                  completedNodeIds: [],
+                  nodeBestScores: {},
+                }
+              : c
+          ),
+        }));
+      }
+    }
+    setActiveSession(null);
+  };
+
   const handleGenerateCourse = (params: {
     title: string;
     rawText: string;
     goal: StudyGoal;
     stats?: Partial<DocumentStats>;
+    autoStart?: boolean;
   }) => {
     const newCourse = buildStudyCourse({
       title: params.title,
@@ -158,10 +245,19 @@ export default function App() {
       courses: [newCourse, ...p.courses],
       activeCourseId: newCourse.id,
     }));
-    setActiveSession(null);
-    window.setTimeout(() => {
-      document.getElementById('skill-path')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 60);
+    setActivePage('home');
+
+    if (params.autoStart && newCourse.nodes.length > 0) {
+      setActiveSession({ node: newCourse.nodes[0], isQuickReview: false });
+      window.setTimeout(() => {
+        document.getElementById('studio')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    } else {
+      setActiveSession(null);
+      window.setTimeout(() => {
+        document.getElementById('skill-path')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 60);
+    }
   };
 
   const handleRecordItemResult = (itemId: string, isCorrect: boolean, xpGain: number) => {
@@ -182,6 +278,10 @@ export default function App() {
         },
       };
     });
+  };
+
+  const handleAwardLabXp = (xpGain: number) => {
+    mutateActiveProfile((p) => ({ ...p, xp: p.xp + xpGain }));
   };
 
   const handleCompleteNode = (nodeId: string, accuracyPercent: number) => {
@@ -229,12 +329,57 @@ export default function App() {
     });
   };
 
+  const handleStartFullSimulation = () => {
+    if (!activeCourse || activeCourse.nodes.length === 0) return;
+
+    const buckets = activeCourse.nodes.map((node) => [...node.exercises]);
+    const interleaved: typeof activeCourse.nodes[number]['exercises'] = [];
+    const maxItems = 14;
+    let cursor = 0;
+
+    while (interleaved.length < maxItems && buckets.some((b) => cursor < b.length)) {
+      for (const bucket of buckets) {
+        if (cursor < bucket.length && interleaved.length < maxItems) {
+          const item = bucket[cursor];
+          if (item.kind !== 'concept-card') {
+            interleaved.push(item);
+          }
+        }
+      }
+      cursor++;
+    }
+
+    const finalExercises =
+      interleaved.length > 0
+        ? interleaved
+        : activeCourse.nodes.flatMap((n) => n.exercises).slice(0, maxItems);
+
+    if (finalExercises.length === 0) return;
+
+    setActiveSession({
+      isQuickReview: true,
+      node: {
+        id: 'full_simulation',
+        unitIndex: 0,
+        title: `${activeCourse.title} — ${t.gamification.fullSimulationBtn}`,
+        subtitle: `${finalExercises.length} ${t.modes[activeCourse.goal].short}`,
+        stageLabel: t.gamification.fullSimulationBtn,
+        exercises: finalExercises,
+      },
+    });
+    window.setTimeout(() => {
+      document.getElementById('studio')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  };
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
       <Header
         t={t}
+        lang={lang}
         profileName={activeProfile.name}
         onOpenProfiles={() => setProfileModalOpen(true)}
+        onNavigatePage={handleNavigatePage}
       />
 
       <main id="studio" className="mx-auto max-w-6xl space-y-8 px-4 py-7 sm:px-6">
@@ -332,87 +477,134 @@ export default function App() {
           </div>
         </div>
 
-        {/* Hero H1 & Value Proposition */}
-        {!activeSession && (
-          <section className="max-w-3xl space-y-2.5 pt-1">
-            <p className="text-xs font-semibold text-indigo-700">{t.hero.privacyTag}</p>
-            <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl text-balance">
-              {t.hero.h1}
-            </h1>
-            <p className="text-base leading-relaxed text-slate-600">{t.hero.subtitle}</p>
-          </section>
-        )}
-
-        {/* Active Training Session OR Ingestion + Skill Path */}
-        {activeSession ? (
-          <ExerciseArena
-            t={t}
+        {/* Dedicated Legal / Trust Page View OR Main Study Studio */}
+        {activePage !== 'home' ? (
+          <LegalPages
+            page={activePage}
             lang={lang}
-            goal={activeCourse?.goal || goal}
-            node={activeSession.node}
-            profile={activeProfile}
-            isQuickReview={activeSession.isQuickReview}
-            onExit={() => setActiveSession(null)}
-            onRecordItemResult={handleRecordItemResult}
-            onLoseHeart={() =>
-              mutateActiveProfile((p) => ({ ...p, hearts: Math.max(0, p.hearts - 1) }))
-            }
-            onEnableUnlimited={() =>
-              mutateActiveProfile((p) => ({
-                ...p,
-                unlimitedPractice: true,
-                hearts: p.maxHearts,
-              }))
-            }
-            onRefillHearts={() =>
-              mutateActiveProfile((p) => ({ ...p, hearts: p.maxHearts }))
-            }
-            onCompleteNode={handleCompleteNode}
+            onBackHome={() => handleNavigatePage('home', 'studio')}
+            onNavigatePage={(p) => handleNavigatePage(p)}
+            onOpenCookieSettings={() => setCookieBannerForceOpen(true)}
           />
         ) : (
           <>
-            <IngestionPanel
-              t={t}
+            {/* Hero H1 & Value Proposition */}
+            {!activeSession && (
+              <section className="max-w-3xl space-y-2.5 pt-1">
+                <p className="text-xs font-semibold text-indigo-700">{t.hero.privacyTag}</p>
+                <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl text-balance">
+                  {t.hero.h1}
+                </h1>
+                <p className="text-base leading-relaxed text-slate-600">{t.hero.subtitle}</p>
+              </section>
+            )}
+
+            {/* Active Training Session OR Ingestion + Skill Path */}
+            {activeSession ? (
+              <ExerciseArena
+                t={t}
+                lang={lang}
+                goal={activeCourse?.goal || goal}
+                node={activeSession.node}
+                profile={activeProfile}
+                isQuickReview={activeSession.isQuickReview}
+                onExit={() => setActiveSession(null)}
+                onRecordItemResult={handleRecordItemResult}
+                onLoseHeart={() =>
+                  mutateActiveProfile((p) => ({ ...p, hearts: Math.max(0, p.hearts - 1) }))
+                }
+                onEnableUnlimited={() =>
+                  mutateActiveProfile((p) => ({
+                    ...p,
+                    unlimitedPractice: true,
+                    hearts: p.maxHearts,
+                  }))
+                }
+                onRefillHearts={() =>
+                  mutateActiveProfile((p) => ({ ...p, hearts: p.maxHearts }))
+                }
+                onCompleteNode={handleCompleteNode}
+              />
+            ) : (
+              <>
+                <IngestionPanel
+                  t={t}
+                  lang={lang}
+                  goal={goal}
+                  onSelectGoal={handleSelectGoal}
+                  onGenerateCourse={handleGenerateCourse}
+                />
+
+                <div id="skill-path">
+                  <SkillPath
+                    t={t}
+                    profile={activeProfile}
+                    course={activeCourse}
+                    onSelectCourse={(courseId) => {
+                      const picked = activeProfile.courses.find((c) => c.id === courseId);
+                      if (picked) setGoal(picked.goal);
+                      mutateActiveProfile((p) => ({ ...p, activeCourseId: courseId }));
+                    }}
+                    onDeleteCourse={(courseId) =>
+                      mutateActiveProfile((p) => {
+                        const remaining = p.courses.filter((c) => c.id !== courseId);
+                        return {
+                          ...p,
+                          courses: remaining,
+                          activeCourseId:
+                            p.activeCourseId === courseId ? remaining[0]?.id || null : p.activeCourseId,
+                        };
+                      })
+                    }
+                    onStartNode={(node) => setActiveSession({ node, isQuickReview: false })}
+                    onStartQuickReview={handleStartQuickReview}
+                    onStartFullSimulation={handleStartFullSimulation}
+                  />
+                </div>
+              </>
+            )}
+
+            {/* Interactive Mnemonics Lab (Loci, Acronyms, Major System & Quiz) */}
+            <MnemonicsLab
               lang={lang}
-              goal={goal}
-              onSelectGoal={handleSelectGoal}
-              onGenerateCourse={handleGenerateCourse}
+              activeCourse={activeCourse}
+              onAwardXp={handleAwardLabXp}
             />
 
-            <div id="skill-path">
-              <SkillPath
-                t={t}
-                profile={activeProfile}
-                course={activeCourse}
-                onSelectCourse={(courseId) =>
-                  mutateActiveProfile((p) => ({ ...p, activeCourseId: courseId }))
-                }
-                onDeleteCourse={(courseId) =>
-                  mutateActiveProfile((p) => {
-                    const remaining = p.courses.filter((c) => c.id !== courseId);
-                    return {
-                      ...p,
-                      courses: remaining,
-                      activeCourseId:
-                        p.activeCourseId === courseId ? remaining[0]?.id || null : p.activeCourseId,
-                    };
-                  })
-                }
-                onStartNode={(node) => setActiveSession({ node, isQuickReview: false })}
-                onStartQuickReview={handleStartQuickReview}
-              />
-            </div>
+            {/* Interactive Mind Maps Lab (Dynamic Visual Tree + Pruning & Hierarchy Drills) */}
+            <MindMapLab
+              lang={lang}
+              activeCourse={activeCourse}
+              onAwardXp={handleAwardLabXp}
+            />
+
+            {/* Zero-API Prompt Studio & External AI Links */}
+            <AiPromptStudio lang={lang} goal={goal} activeCourse={activeCourse} />
+
+            {/* Rich Editorial Study Guide & Full Initial-DOM FAQ (Anti Low-Value Content) */}
+            <EditorialGuide t={t} lang={lang} onSelectGoal={handleSelectGoal} />
+
+            {/* Discreet Amazon.es Desk & Study Recommendations */}
+            <AffiliateShowcaseSection t={t} lang={lang} />
           </>
         )}
-
-        {/* High-Converting Amazon.es Study & Desk Bestsellers */}
-        <AffiliateShowcaseSection t={t} lang={lang} />
-
-        {/* Extensive SEO Editorial Guide & Interactive FAQ */}
-        <EditorialGuide t={t} onSelectGoal={handleSelectGoal} />
       </main>
 
-      <Footer t={t} lang={lang} onSelectLang={handleSelectLang} onSelectGoal={handleSelectGoal} />
+      <Footer
+        t={t}
+        lang={lang}
+        onSelectLang={handleSelectLang}
+        onSelectGoal={handleSelectGoal}
+        onNavigatePage={handleNavigatePage}
+        onOpenCookieSettings={() => setCookieBannerForceOpen(true)}
+      />
+
+      <CookieConsentBanner
+        lang={lang}
+        forceOpen={cookieBannerForceOpen}
+        onCloseForceOpen={() => setCookieBannerForceOpen(false)}
+        onNavigatePage={(p) => handleNavigatePage(p)}
+      />
 
       <ProfileModal
         t={t}

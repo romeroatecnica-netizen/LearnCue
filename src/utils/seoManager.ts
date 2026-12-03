@@ -40,13 +40,19 @@ function upsertLink(rel: string, hreflang: string | null, href: string) {
   el.href = href;
 }
 
-export function syncDocumentSeo(lang: SupportedLang, goal: StudyGoal, strings: SeoStrings) {
+export function syncDocumentSeo(
+  lang: SupportedLang,
+  goal: StudyGoal,
+  strings: SeoStrings,
+  page?: string | null
+) {
   const meta = LANGUAGE_META[lang];
   document.documentElement.lang = lang;
   document.documentElement.dir = meta.dir;
 
-  const canonicalUrl = buildCanonicalUrl(lang, null);
-  const ogUrl = buildCanonicalUrl(lang, goal);
+  const activePage = page && page !== 'home' ? page : null;
+  const canonicalUrl = buildCanonicalUrl(lang, null, activePage);
+  const ogUrl = buildCanonicalUrl(lang, activePage ? null : goal, activePage);
 
   document.title = strings.title;
 

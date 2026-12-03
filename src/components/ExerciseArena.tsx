@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { SupportedLang } from '../config/seo';
 import {
+  checkClozeAnswer,
   computeWordDiff,
   EssayEvaluationResult,
   evaluateEssayResponse,
@@ -72,8 +73,13 @@ export const ExerciseArena: React.FC<ExerciseArenaProps> = ({
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
   const [textInput, setTextInput] = useState('');
   const [revealedConcept, setRevealedConcept] = useState(false);
+  const [showClozeHint, setShowClozeHint] = useState(false);
   const [essayEval, setEssayEval] = useState<EssayEvaluationResult | null>(null);
   const [debateOrderIds, setDebateOrderIds] = useState<number[]>([]);
+  const [matchSelectedTermId, setMatchSelectedTermId] = useState<string | null>(null);
+  const [matchedPairIds, setMatchedPairIds] = useState<string[]>([]);
+  const [matchMistakes, setMatchMistakes] = useState(0);
+  const [matchErrorClueId, setMatchErrorClueId] = useState<string | null>(null);
 
   // Lightning mode (for test mode)
   const [lightningActive, setLightningActive] = useState(false);
@@ -109,8 +115,13 @@ export const ExerciseArena: React.FC<ExerciseArenaProps> = ({
     setSelectedIdx(null);
     setTextInput('');
     setRevealedConcept(false);
+    setShowClozeHint(false);
     setEssayEval(null);
     setDebateOrderIds([]);
+    setMatchSelectedTermId(null);
+    setMatchedPairIds([]);
+    setMatchMistakes(0);
+    setMatchErrorClueId(null);
     setVerbStage(1);
     setMaskRatio(25);
     setPeekedIndices([]);
@@ -169,6 +180,12 @@ export const ExerciseArena: React.FC<ExerciseArenaProps> = ({
     const indexed = current.phrases.map((text, idx) => ({ text, origIdx: idx }));
     // deterministic rotate + swap so not already in order
     return indexed.slice().sort((a, b) => ((a.origIdx * 7 + 3) % 11) - ((b.origIdx * 7 + 3) % 11));
+  }, [current]);
+
+  // Shuffled clues for match-pairs
+  const shuffledMatchClues = useMemo(() => {
+    if (!current || current.kind !== 'match-pairs') return [];
+    return [...current.pairs].sort((a, b) => a.clue.localeCompare(b.clue));
   }, [current]);
 
   // Out of hearts screen
@@ -643,16 +660,38 @@ export const ExerciseArena: React.FC<ExerciseArenaProps> = ({
             {current.promptAfter}
           </p>
 
-          <div>
+          <div className="flex flex-wrap items-center gap-2">
             <input
               type="text"
               disabled={checked}
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !checked && textInput.trim()) {
+                  e.preventDefault();
+                  const isMatch = checkClozeAnswer(textInput, current.answer);
+                  registerOutcome(current.id, isMatch, 15);
+                }
+              }}
               placeholder={t.arena.clozePlaceholder}
-              className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none"
+              className="flex-1 rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none"
             />
+            {!checked && (
+              <button
+                type="button"
+                onClick={() => setShowClozeHint((prev) => !prev)}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap"
+              >
+                {t.arena.showHintBtn}
+              </button>
+            )}
           </div>
+
+          {showClozeHint && !checked && (
+            <p className="font-mono-tabular text-xs font-medium text-indigo-700">
+              {current.hint}
+            </p>
+          )}
 
           <div>
             <div className="mb-2 text-xs font-semibold text-slate-600">{t.arena.wordBankLabel}</div>
@@ -664,7 +703,7 @@ export const ExerciseArena: React.FC<ExerciseArenaProps> = ({
                   disabled={checked}
                   onClick={() => setTextInput(w)}
                   className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    textInput.toLowerCase() === w.toLowerCase()
+                    checkClozeAnswer(textInput, w)
                       ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
                       : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
                   }`}
@@ -675,13 +714,19 @@ export const ExerciseArena: React.FC<ExerciseArenaProps> = ({
             </div>
           </div>
 
+          {checked && !isStepCorrect && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
+              <strong>{t.arena.correctAnswerWas}: </strong>
+              <span className="font-semibold">{current.answer}</span>
+            </div>
+          )}
+
           {!checked && (
             <button
               type="button"
               disabled={!textInput.trim()}
               onClick={() => {
-                const isMatch =
-                  textInput.trim().toLowerCase() === current.answer.trim().toLowerCase();
+                const isMatch = checkClozeAnswer(textInput, current.answer);
                 registerOutcome(current.id, isMatch, 15);
               }}
               className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
@@ -692,12 +737,96 @@ export const ExerciseArena: React.FC<ExerciseArenaProps> = ({
         </div>
       )}
 
+      {current.kind === 'match-pairs' && (
+        <div className="space-y-5">
+          <div>
+            <h3 className="font-display text-base font-bold text-slate-900">{current.prompt}</h3>
+            <p className="mt-1 text-xs text-slate-500">{t.arena.matchPairsHint}</p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* Left column: Terms */}
+            <div className="space-y-2.5">
+              {current.pairs.map((pair) => {
+                const isMatched = matchedPairIds.includes(pair.id);
+                const isSelected = matchSelectedTermId === pair.id;
+                return (
+                  <button
+                    key={pair.id}
+                    type="button"
+                    disabled={isMatched || checked}
+                    onClick={() => setMatchSelectedTermId(pair.id)}
+                    className={`w-full rounded-lg border px-3.5 py-3 text-start text-sm font-semibold transition-colors ${
+                      isMatched
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                        : isSelected
+                        ? 'border-indigo-600 bg-indigo-50 text-indigo-900'
+                        : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
+                    }`}
+                  >
+                    {pair.term}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Right column: Clues */}
+            <div className="space-y-2.5">
+              {shuffledMatchClues.map((pair) => {
+                const isMatched = matchedPairIds.includes(pair.id);
+                const isWrong = matchErrorClueId === pair.id;
+                return (
+                  <button
+                    key={pair.id}
+                    type="button"
+                    disabled={isMatched || checked || !matchSelectedTermId}
+                    onClick={() => {
+                      if (!matchSelectedTermId) return;
+                      if (matchSelectedTermId === pair.id) {
+                        const nextMatched = [...matchedPairIds, pair.id];
+                        setMatchedPairIds(nextMatched);
+                        setMatchSelectedTermId(null);
+                        setMatchErrorClueId(null);
+                        studyAudio.playSuccess(profile.soundEnabled, nextMatched.length);
+                        if (nextMatched.length === current.pairs.length) {
+                          registerOutcome(current.id, matchMistakes <= 1, 20);
+                        }
+                      } else {
+                        setMatchMistakes((m) => m + 1);
+                        setMatchErrorClueId(pair.id);
+                        studyAudio.playError(profile.soundEnabled);
+                        window.setTimeout(() => setMatchErrorClueId(null), 650);
+                      }
+                    }}
+                    className={`w-full rounded-lg border px-3.5 py-2.5 text-start text-xs leading-relaxed transition-colors ${
+                      isMatched
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                        : isWrong
+                        ? 'border-rose-500 bg-rose-50 text-rose-900'
+                        : matchSelectedTermId
+                        ? 'border-slate-300 bg-white text-slate-700 hover:border-indigo-600'
+                        : 'border-slate-200 bg-slate-50 text-slate-500'
+                    }`}
+                  >
+                    {pair.clue}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {matchedPairIds.length === current.pairs.length && (
+            <p className="text-xs font-semibold text-emerald-700">{t.arena.matchPairsDone}</p>
+          )}
+        </div>
+      )}
+
       {current.kind === 'essay-rubric' && (
         <div className="space-y-5">
           <div>
             <h3 className="font-display text-lg font-bold text-slate-900">{current.question}</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Key terms to address: {current.requiredConcepts.join(' · ')}
+              {t.arena.keyTermsLabel}: {current.requiredConcepts.join(' · ')}
             </p>
           </div>
           <textarea
@@ -738,7 +867,7 @@ export const ExerciseArena: React.FC<ExerciseArenaProps> = ({
                   <p className="text-xs text-slate-700">
                     {essayEval.coveredConcepts.length > 0
                       ? essayEval.coveredConcepts.join(', ')
-                      : 'None detected'}
+                      : '—'}
                   </p>
                 </div>
                 <div>
@@ -748,7 +877,7 @@ export const ExerciseArena: React.FC<ExerciseArenaProps> = ({
                   <p className="text-xs text-slate-700">
                     {essayEval.missedConcepts.length > 0
                       ? essayEval.missedConcepts.join(', ')
-                      : 'All concepts covered!'}
+                      : '100%'}
                   </p>
                 </div>
               </div>

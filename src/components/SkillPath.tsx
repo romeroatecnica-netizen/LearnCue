@@ -1,5 +1,5 @@
 import React from 'react';
-import { Award, Check, Lock, Play, RotateCcw, Trash2, Zap } from 'lucide-react';
+import { Award, Check, ListChecks, Lock, Play, RotateCcw, Trash2, Zap } from 'lucide-react';
 import { TranslationBundle } from '../i18n/translations';
 import { CourseNode, StudyCourse, UserProfile } from '../types/study';
 import { getSrsSummary } from '../utils/storage';
@@ -12,6 +12,7 @@ interface SkillPathProps {
   onDeleteCourse: (courseId: string) => void;
   onStartNode: (node: CourseNode) => void;
   onStartQuickReview: () => void;
+  onStartFullSimulation: () => void;
 }
 
 export const SkillPath: React.FC<SkillPathProps> = ({
@@ -22,6 +23,7 @@ export const SkillPath: React.FC<SkillPathProps> = ({
   onDeleteCourse,
   onStartNode,
   onStartQuickReview,
+  onStartFullSimulation,
 }) => {
   if (!course) {
     return (
@@ -89,16 +91,26 @@ export const SkillPath: React.FC<SkillPathProps> = ({
                 {t.gamification.srsMastered}: <strong className="text-emerald-700">{srs.mastered}</strong>
               </span>
             </div>
-            <button
-              type="button"
-              onClick={onStartQuickReview}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors whitespace-nowrap"
-            >
-              <Zap className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {t.gamification.quickReview} ({srs.due} {t.gamification.dueItems})
-              </span>
-            </button>
+            <div className="mt-3 space-y-2">
+              <button
+                type="button"
+                onClick={onStartFullSimulation}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors whitespace-nowrap"
+              >
+                <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.gamification.fullSimulationBtn}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onStartQuickReview}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors whitespace-nowrap"
+              >
+                <Zap className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {t.gamification.quickReview} ({srs.due} {t.gamification.dueItems})
+                </span>
+              </button>
+            </div>
           </div>
         </div>
 

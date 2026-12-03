@@ -40,12 +40,20 @@ export function isSupportedLang(value: string | null | undefined): value is Supp
   return (SUPPORTED_LANGUAGES as readonly string[]).includes(value);
 }
 
-export function buildCanonicalUrl(lang: SupportedLang, goal?: string | null): string {
+export const VALID_SITE_PAGES = ['about', 'privacy', 'cookies', 'legal', 'contact'] as const;
+
+export function buildCanonicalUrl(
+  lang: SupportedLang,
+  goal?: string | null,
+  page?: string | null
+): string {
   const params = new URLSearchParams();
   if (lang !== 'en') {
     params.set('lang', lang);
   }
-  if (goal && ['exam', 'test', 'debate', 'verbatim'].includes(goal)) {
+  if (page && (VALID_SITE_PAGES as readonly string[]).includes(page)) {
+    params.set('page', page);
+  } else if (goal && ['exam', 'test', 'debate', 'verbatim'].includes(goal)) {
     params.set('goal', goal);
   }
   const query = params.toString();

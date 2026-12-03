@@ -49,6 +49,12 @@ export interface TranslationBundle {
     topicPlaceholder: string;
     outlinePlaceholder: string;
     generateBtn: string;
+    trainNowBtn: string;
+    loadSampleBtn: string;
+    staticBadge: string;
+    detectedDefinitions: string;
+    detectedNumeric: string;
+    estimatedDrills: string;
     starterHeading: string;
     startOneClick: string;
     statsPages: string;
@@ -65,6 +71,7 @@ export interface TranslationBundle {
     soundOn: string;
     soundOff: string;
     quickReview: string;
+    fullSimulationBtn: string;
     dueItems: string;
     srsNew: string;
     srsLearning: string;
@@ -93,9 +100,12 @@ export interface TranslationBundle {
     gotIt: string;
     reviewAgain: string;
     clozePlaceholder: string;
+    showHintBtn: string;
+    correctAnswerWas: string;
     wordBankLabel: string;
     essayPlaceholder: string;
     evaluateEssay: string;
+    keyTermsLabel: string;
     coverageLabel: string;
     coveredConcepts: string;
     missedConcepts: string;
@@ -103,6 +113,8 @@ export interface TranslationBundle {
     trueBtn: string;
     falseBtn: string;
     justificationLabel: string;
+    matchPairsHint: string;
+    matchPairsDone: string;
     debateOrderHint: string;
     resetOrder: string;
     verbatimStage1: string;
@@ -237,7 +249,13 @@ const EN_BUNDLE: TranslationBundle = {
     topicInputLabel: 'Custom Topic',
     topicPlaceholder: 'e.g. Cellular Respiration, Macroeconomics, Rhetoric...',
     outlinePlaceholder: 'Optional brief outline (one subtopic per line)...',
-    generateBtn: 'Build Adaptive Course',
+    generateBtn: 'View Skill Path',
+    trainNowBtn: 'Start Quiz & Training Now',
+    loadSampleBtn: 'Load Sample Text',
+    staticBadge: '100% Static Browser Analysis: extracts definitions, dates, and causal links offline—zero server or AI key needed.',
+    detectedDefinitions: 'definitions',
+    detectedNumeric: 'dates/data',
+    estimatedDrills: 'drills ready',
     starterHeading: 'One-Click Ready Courses (No Upload Needed)',
     startOneClick: 'Train Now',
     statsPages: 'Pages',
@@ -254,13 +272,14 @@ const EN_BUNDLE: TranslationBundle = {
     soundOn: 'Sound On',
     soundOff: 'Muted',
     quickReview: '3-Min SRS Review',
+    fullSimulationBtn: 'Full Text Mixed Test',
     dueItems: 'due',
     srsNew: 'New',
     srsLearning: 'Learning',
     srsFirm: 'Firm',
     srsMastered: 'Mastered',
     myCourses: 'Saved Courses',
-    noCourseYet: 'Generate or choose a starter course above to unlock your interactive learning path.',
+    noCourseYet: 'Paste your text, upload a PDF, or choose a starter course above to unlock your interactive training path.',
     startNode: 'Start Unit',
     reviewNode: 'Practice Again',
     lockedNode: 'Complete previous unit',
@@ -274,17 +293,20 @@ const EN_BUNDLE: TranslationBundle = {
     nextItem: 'Continue',
     finishUnit: 'Complete Stage',
     correctFeedback: 'Spot on — memory trace reinforced.',
-    incorrectFeedback: 'Review the reference explanation below.',
+    incorrectFeedback: 'Review the reference answer below.',
     lightningTitle: '60s Lightning Drill',
     lightningStart: 'Start 60s Timer',
     timeLeft: 'Time',
     conceptReveal: 'Reveal Explanation',
     gotIt: 'Got It',
     reviewAgain: 'Review Again',
-    clozePlaceholder: 'Type the missing term or pick below...',
+    clozePlaceholder: 'Type the missing term or pick below (Enter to check)...',
+    showHintBtn: 'Show Hint',
+    correctAnswerWas: 'Expected answer',
     wordBankLabel: 'Word Bank',
     essayPlaceholder: 'Write your explanation covering the key mechanisms and terms...',
     evaluateEssay: 'Evaluate Against Rubric',
+    keyTermsLabel: 'Key terms to address',
     coverageLabel: 'Concept Coverage',
     coveredConcepts: 'Covered Concepts',
     missedConcepts: 'Missed Concepts',
@@ -292,6 +314,8 @@ const EN_BUNDLE: TranslationBundle = {
     trueBtn: 'True',
     falseBtn: 'False',
     justificationLabel: 'Source Evidence',
+    matchPairsHint: 'Tap a concept on the left, then tap its matching clue on the right.',
+    matchPairsDone: 'All pairs connected!',
     debateOrderHint: 'Click statements in logical order: Thesis → Evidence → Consequence',
     resetOrder: 'Reset Order',
     verbatimStage1: '1. Anchor Reading',
@@ -456,7 +480,13 @@ const ES_BUNDLE: TranslationBundle = {
     topicInputLabel: 'Tema libre',
     topicPlaceholder: 'Ej. Respiración celular, Macroeconomía, Retórica...',
     outlinePlaceholder: 'Esquema opcional (un subtema por línea)...',
-    generateBtn: 'Generar Ruta de Entrenamiento',
+    generateBtn: 'Ver mapa por etapas',
+    trainNowBtn: 'Empezar Test y Entrenamiento Ahora',
+    loadSampleBtn: 'Probar con texto de ejemplo',
+    staticBadge: 'Motor 100 % estático en tu navegador: detecta definiciones, fechas, causas y genera tests al instante sin servidor ni API de IA.',
+    detectedDefinitions: 'definiciones',
+    detectedNumeric: 'datos/fechas',
+    estimatedDrills: 'pruebas listas',
     starterHeading: 'Cursos listos con un clic (sin subir archivos)',
     startOneClick: 'Entrenar ahora',
     statsPages: 'Páginas',
@@ -473,13 +503,14 @@ const ES_BUNDLE: TranslationBundle = {
     soundOn: 'Sonido activo',
     soundOff: 'Silenciado',
     quickReview: 'Repaso SRS 3 min',
+    fullSimulationBtn: 'Simulacro Global (Todo el texto)',
     dueItems: 'pendientes',
     srsNew: 'Nuevo',
     srsLearning: 'Aprendiendo',
     srsFirm: 'Firme',
     srsMastered: 'Dominado',
     myCourses: 'Cursos guardados',
-    noCourseYet: 'Sube un PDF, pega apuntes o elige un curso de inicio para ver tu mapa de entrenamiento.',
+    noCourseYet: 'Pega tus apuntes arriba, sube un PDF o elige un tema de prueba para empezar a entrenar con tests al instante.',
     startNode: 'Iniciar etapa',
     reviewNode: 'Repasar etapa',
     lockedNode: 'Completa la etapa anterior',
@@ -493,17 +524,20 @@ const ES_BUNDLE: TranslationBundle = {
     nextItem: 'Continuar',
     finishUnit: 'Completar etapa',
     correctFeedback: '¡Exacto! Trazo de memoria reforzado.',
-    incorrectFeedback: 'Revisa la explicación de referencia.',
+    incorrectFeedback: 'Revisa la respuesta correcta abajo.',
     lightningTitle: 'Ronda relámpago 60 s',
     lightningStart: 'Iniciar cronómetro',
     timeLeft: 'Tiempo',
     conceptReveal: 'Ver explicación',
     gotIt: 'Lo domino',
     reviewAgain: 'Repasar luego',
-    clozePlaceholder: 'Escribe el término o elige abajo...',
+    clozePlaceholder: 'Escribe la palabra que falta o pulsa abajo (Enter para comprobar)...',
+    showHintBtn: 'Ver pista',
+    correctAnswerWas: 'Respuesta exacta',
     wordBankLabel: 'Banco de palabras',
     essayPlaceholder: 'Redacta tu desarrollo cubriendo los conceptos esenciales...',
     evaluateEssay: 'Evaluar por rúbrica',
+    keyTermsLabel: 'Conceptos clave a incluir',
     coverageLabel: 'Cobertura conceptual',
     coveredConcepts: 'Conceptos cubiertos',
     missedConcepts: 'Conceptos omitidos',
@@ -511,6 +545,8 @@ const ES_BUNDLE: TranslationBundle = {
     trueBtn: 'Verdadero',
     falseBtn: 'Falso',
     justificationLabel: 'Evidencia del documento',
+    matchPairsHint: 'Pulsa un concepto a la izquierda y luego su definición o pista a la derecha.',
+    matchPairsDone: '¡Todas las parejas conectadas!',
     debateOrderHint: 'Pulsa en orden lógico: Tesis → Evidencia → Consecuencia',
     resetOrder: 'Reiniciar orden',
     verbatimStage1: '1. Lectura ancla',

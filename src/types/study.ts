@@ -106,6 +106,20 @@ export interface DebateRebuttalExercise {
   correctIndex: number;
 }
 
+export interface MatchPairItem {
+  id: string;
+  term: string;
+  clue: string;
+}
+
+export interface MatchPairsExercise {
+  id: string;
+  kind: 'match-pairs';
+  sectionId: string;
+  prompt: string;
+  pairs: MatchPairItem[];
+}
+
 export interface VerbatimChunkExercise {
   id: string;
   kind: 'verbatim-chunk';
@@ -124,6 +138,7 @@ export type ExerciseItem =
   | EssayRubricExercise
   | McqExercise
   | TrueFalseExercise
+  | MatchPairsExercise
   | DebateArgumentExercise
   | DebateSequenceExercise
   | DebateRebuttalExercise
@@ -138,12 +153,15 @@ export interface CourseNode {
   exercises: ExerciseItem[];
 }
 
+export type SitePage = 'home' | 'about' | 'privacy' | 'cookies' | 'legal' | 'contact';
+
 export interface StudyCourse {
   id: string;
   title: string;
   goal: StudyGoal;
   language: SupportedLang;
   createdAt: number;
+  rawText?: string;
   stats: DocumentStats;
   keyTerms: string[];
   sections: StudySection[];
